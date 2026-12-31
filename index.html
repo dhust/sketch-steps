@@ -75,6 +75,30 @@
       return true;
     };
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Loads the newest version if the browser saved an old copy of this page.
+    // tool/stamp_web.py fills in the ID.
+    (async () => {
+      const mine = '0e0537a58b';
+      try {
+        const stop = new AbortController();
+        setTimeout(() => stop.abort(), 4000);
+        const reply = await fetch('build.txt?t=' + Date.now(),
+            {cache: 'no-store', signal: stop.signal});
+        const newest = reply.ok ? (await reply.text()).trim() : mine;
+        const url = new URL(location.href);
+        if (newest !== mine && url.searchParams.get('v') !== newest) {
+          url.searchParams.set('v', newest);
+          location.replace(url);
+          return;
+        }
+      } catch (e) {
+        console.warn('Could not check for a new version', e);
+      }
+      const app = document.createElement('script');
+      app.src = 'flutter_bootstrap.js?v=' + mine;
+      document.body.append(app);
+    })();
+  </script>
 </body>
 </html>
