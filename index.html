@@ -41,6 +41,40 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Finds a projector this page was allowed to use before, so nobody has to
+    // choose it again. The app then asks for "sketch-recall:<id>", and gets that
+    // projector without the browser's list. Browsers without getDevices say no.
+    const recalled = new Map();
+    window.sketchRecall = async (id) => {
+      const bt = navigator.bluetooth;
+      if (!bt || !bt.getDevices) return false;
+      const device = (await bt.getDevices()).find((d) => d.id === id);
+      if (!device) return false;
+      if (device.watchAdvertisements) {
+        // Chrome can only connect after it has heard from the device.
+        const stop = new AbortController();
+        await new Promise((done) => {
+          device.addEventListener('advertisementreceived', done, {once: true});
+          setTimeout(done, 4000);
+          Promise.resolve(device.watchAdvertisements({signal: stop.signal}))
+              .catch(done);
+        });
+        stop.abort();
+      }
+      recalled.set('sketch-recall:' + id, device);
+      if (!bt.sketchReady) {
+        const ask = bt.requestDevice.bind(bt);
+        bt.requestDevice = (options) => {
+          const name = options?.filters?.[0]?.namePrefix;
+          const known = recalled.get(name);
+          return known ? Promise.resolve(known) : ask(options);
+        };
+        bt.sketchReady = true;
+      }
+      return true;
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
