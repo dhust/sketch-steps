@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sketch Steps check</title>
+<body style="font:20px/1.5 system-ui;margin:24px"><h1 style="font-size:26px">Sketch Steps check</h1><div id="out">Checking...</div>
+<script>
+(async () => {
+  const lines = [], bt = navigator.bluetooth;
+  let saved = [], known = null;
+  try { saved = JSON.parse(JSON.parse(localStorage.getItem('flutter.devices') || '"[]"')); } catch (e) { lines.push('Saved names could not be read: ' + e); }
+  lines.push('1. Bluetooth in this browser: ' + (bt ? 'yes' : 'NO'));
+  lines.push('2. Browser can remember projectors: ' + (bt && bt.getDevices ? 'yes' : 'NO'));
+  if (bt && bt.getDevices) {
+    try {
+      known = await Promise.race([bt.getDevices(), new Promise((_, no) => setTimeout(() => no('no answer'), 5000))]);
+      lines.push('3. Projectors the browser remembers: ' + known.length);
+    } catch (e) { lines.push('3. Asking the browser FAILED: ' + e); }
+  }
+  lines.push('4. Names saved in the app: ' + saved.length);
+  for (const d of saved) lines.push(' - ' + d.name + ': ' + (!d.bleDeviceId ? 'never linked to a projector' : known && known.some((k) => k.id === d.bleDeviceId) ? 'linked, and the browser remembers it' : 'linked, but the browser does NOT remember it'));
+  const out = document.getElementById('out'); out.textContent = '';
+  for (const l of lines) { const p = document.createElement('p'); p.textContent = l; out.append(p); }
+})();
+</script></body></html>
